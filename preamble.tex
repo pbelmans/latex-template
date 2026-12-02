@@ -1,37 +1,21 @@
-\usepackage{hyperref}
-\hypersetup{hypertexnames = false, bookmarksdepth = 2, bookmarksopen = true, colorlinks, linkcolor = black, citecolor = black, urlcolor = black, pdfstartview={XYZ null null 1}}
-
 % mathematics
 \usepackage{amsfonts}
-\usepackage[fleqn, leqno]{amsmath}
+\usepackage[fleqn, leqno]{mathtools}
 \usepackage{amsthm}
-
-% references
-\usepackage{zref-clever}
-\zcsetup{cap}
-\zcsetup{noabbrev}
-\newcommand{\cref}[1]{\zcref{#1}}
-\newcommand{\Cref}[1]{\zcref[S]{#1}}
 
 \usepackage{booktabs}
 \usepackage{colonequals}
 \usepackage{enumitem}
+\usepackage{etoolbox}
 \usepackage{fullpage}
-\usepackage{mathtools}
 \usepackage{parskip}
-\usepackage{thmtools}
 \usepackage{tikz-cd}
-\usepackage{xparse}
-\usepackage{xpatch}
-\usepackage{xspace}
+\usepackage{xcolor}
 
-\usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage{libertine}
 \usepackage[libertine]{newtxmath}
 \usepackage[scaled=0.83]{beramono}
-%\usepackage[charter]{mathdesign}
-%\usepackage[scaled]{beramono,berasans}
 \usepackage{eucal}
 \usepackage{microtype}
 \frenchspacing
@@ -39,17 +23,17 @@
 \usepackage{gitinfo2}
 
 % bibliography
-\begin{filecontents*}{mrnumber.dbx}
-\DeclareDatamodelFields[type=field,datatype=verbatim]{mrnumber}
-\DeclareDatamodelEntryfields{mrnumber}
-\end{filecontents*}
-
-\usepackage[backend=biber, maxbibnames=99, datamodel=mrnumber, sortcites]{biblatex}
+\usepackage[
+  backend = biber,
+  datamodel = mrnumber,
+  maxbibnames = 99,
+  sortcites,
+]{biblatex}
 
 \DeclareFieldFormat{mrnumber}{%
   MR\addcolon\space
   \ifhyperref
-    {\href{http://www.ams.org/mathscinet-getitem?mr=#1}{\nolinkurl{#1}}}
+    {\href{https://mathscinet.ams.org/mathscinet-getitem?mr=#1}{\nolinkurl{#1}}}
     {\nolinkurl{#1}}}
 
 \renewbibmacro*{doi+eprint+url}{%
@@ -72,74 +56,108 @@
     \map{
       \step[fieldset=issn, null]
     }
+    \map{
+      \step[fieldsource=doi, final]
+      \step[fieldset=url, null]
+    }
   }
 }
-\xpretobibmacro{bib+doi+url}
-  {\iffieldundef{doi}
-     {}
-     {\clearfield{url}}}
-  {}{}
 
-% patch macro used in notes
-\xpretobibmacro{cite+doi+url}
-  {\iffieldundef{doi}
-     {}
-     {\clearfield{url}}}
-  {}{}
+% references
+\usepackage{hyperref}
+\hypersetup{
+  hypertexnames = false,
+  bookmarksdepth = 2,
+  bookmarksopen,
+  colorlinks,
+  allcolors = black,
+  pdfstartview = {XYZ null null 1},
+}
+\usepackage{zref-clever}
+% Keep first-level list items distinct from zref-clever's generic item type.
+\zcsetup{
+  cap,
+  noabbrev,
+  countertype = {enumi = enumi},
+}
+\NewCommandCopy{\cref}{\zcref}
+\NewDocumentCommand{\Cref}{s m}{%
+  \IfBooleanTF{#1}{\zcref*[S]{#2}}{\zcref[S]{#2}}}
 
 % mathematics configuration
 \relpenalty=10000
 \binoppenalty=10000
 
-% theorem environments
-% workaround to https://github.com/muzimuzhi/thmtools/issues/75
-% until it is patched
-\makeatletter
-\renewcommand\thmt@autorefsetup{%
-  \@xa\def\csname\thmt@envname autorefname\@xa\endcsname\@xa{\thmt@thmname}%
-}
 % parskip adds its inter-paragraph glue after a theorem on top of the theorem's
 % own spacebelow, doubling the gap.  parskip.sty patches the pre-theorem space
 % (\deferred@thm@head) but not the post space; mirror that by subtracting
 % \parskip from every theorem's post-skip.
+\makeatletter
 \patchcmd\@thm
   {\@topsepadd \thm@postskip}
   {\advance\thm@postskip-\parskip \@topsepadd \thm@postskip}
   {}{\typeout{Couldn't patch \string\@thm for parskip}}
-% Same double-gap after the proof environment.  amsthm defines it via a plain
-% trivlist (not \@thm), and thmtools wraps it, so patch it name-agnostically:
-% just before the list closes, subtract \parskip from the post-list space.
+% The proof environment uses a plain trivlist rather than \@thm, so subtract
+% \parskip from its post-list space separately.
 \AddToHook{env/proof/end}{\advance\@topsepadd-\parskip}
 \makeatother
 
-\declaretheoremstyle[spaceabove = 3pt, spacebelow = 3pt, bodyfont = \itshape]{theorem}
-\declaretheoremstyle[spaceabove = 3pt, spacebelow = 3pt]{remark}
+\newtheoremstyle{theorem}{3pt}{3pt}{\itshape}{}{\bfseries}{.}{ }{}
+\newtheoremstyle{remark}{3pt}{3pt}{\normalfont}{}{\bfseries}{.}{ }{}
 
-\declaretheorem[style=theorem]{theorem}
-\declaretheorem[style=theorem, sibling=theorem]{corollary}
-\declaretheorem[style=theorem, sibling=theorem]{lemma}
-\declaretheorem[style=theorem, sibling=theorem]{proposition}
+% Shared amsthm environments retain the base counter name.  Register each
+% environment's zref-clever type together with its theorem declaration.
+\newcommand{\newsharedtheorem}[3]{%
+  \newtheorem{#1}[#2]{#3}%
+  \AddToHook{env/#1/begin}{%
+    \zcsetup{countertype={#2=#1}}}%
+}
 
-\declaretheorem[style=remark, sibling=theorem]{definition}
-\declaretheorem[style=remark, sibling=theorem]{example}
-\declaretheorem[style=remark, sibling=theorem]{remark}
+\theoremstyle{theorem}
+\newtheorem{theorem}{Theorem}
+\AddToHook{env/theorem/begin}{\zcsetup{countertype={theorem=theorem}}}
+\newsharedtheorem{corollary}{theorem}{Corollary}
+\newsharedtheorem{lemma}{theorem}{Lemma}
+\newsharedtheorem{proposition}{theorem}{Proposition}
 
-\declaretheorem[style=theorem, numberwithin=section, title=Theorem]{alphatheorem}
-\declaretheorem[style=theorem, sibling=alphatheorem, title=Conjecture]{alphaconjecture}
-\declaretheorem[style=theorem, sibling=alphatheorem, title=Corollary]{alphacorollary}
-\declaretheorem[style=theorem, sibling=alphatheorem, title=Proposition]{alphaproposition}
+\theoremstyle{remark}
+\newsharedtheorem{definition}{theorem}{Definition}
+\newsharedtheorem{example}{theorem}{Example}
+\newsharedtheorem{remark}{theorem}{Remark}
+
+\theoremstyle{theorem}
+\newtheorem{alphatheorem}{Theorem}[section]
+\AddToHook{env/alphatheorem/begin}{\zcsetup{countertype={alphatheorem=alphatheorem}}}
+\newsharedtheorem{alphaconjecture}{alphatheorem}{Conjecture}
+\newsharedtheorem{alphacorollary}{alphatheorem}{Corollary}
+\newsharedtheorem{alphaproposition}{alphatheorem}{Proposition}
 
 \renewcommand{\thealphatheorem}{\Alph{alphatheorem}}
-\renewcommand{\thealphaconjecture}{\Alph{alphatheorem}}
-\renewcommand{\thealphacorollary}{\Alph{alphatheorem}}
-\renewcommand{\thealphaproposition}{\Alph{alphatheorem}}
-\zcRefTypeSetup{alphatheorem}{Name-sg=Theorem,name-sg=theorem,Name-pl=Theorems,name-pl=theorems}
-\zcRefTypeSetup{alphaconjecture}{Name-sg=Conjecture,name-sg=conjecture,Name-pl=Conjectures,name-pl=conjectures}
-\zcRefTypeSetup{alphacorollary}{Name-sg=Corollary,name-sg=corollary,Name-pl=Corollaries,name-pl=corollaries}
-\zcRefTypeSetup{alphaproposition}{Name-sg=Proposition,name-sg=proposition,Name-pl=Propositions,name-pl=propositions}
 
-\zcRefTypeSetup{enumi}{refbounds={,\textup{(},\textup{)},}}
+\zcRefTypeSetup{alphatheorem}{
+  Name-sg=Theorem, name-sg=theorem,
+  Name-pl=Theorems, name-pl=theorems,
+}
+\zcRefTypeSetup{alphaconjecture}{
+  Name-sg=Conjecture, name-sg=conjecture,
+  Name-pl=Conjectures, name-pl=conjectures,
+}
+\zcRefTypeSetup{alphacorollary}{
+  Name-sg=Corollary, name-sg=corollary,
+  Name-pl=Corollaries, name-pl=corollaries,
+}
+\zcRefTypeSetup{alphaproposition}{
+  Name-sg=Proposition, name-sg=proposition,
+  Name-pl=Propositions, name-pl=propositions,
+}
 
+\zcRefTypeSetup{enumi}{
+  Name-sg = Item,
+  name-sg = item,
+  Name-pl = Items,
+  name-pl = items,
+  refbounds = {,\textup{(},\textup{)},},
+}
 
 \newcommand\gitfootnote[1]{%
   \begin{NoHyper}
@@ -150,9 +168,9 @@
 
 \setlist[enumerate]{font=\normalfont}
 
-\newcommand\pieter[1]{\begin{color}{magenta}\textbf{Pieter}: #1\end{color}}
-%\newcommand\coauthor[1]{\begin{color}{blue}\textbf{Coauthor}: #1\end{color}}
-%\newcommand\coauthor[1]{\begin{color}{red}\textbf{Coauthor}: #1\end{color}}
+\newcommand\pieter[1]{\textcolor{magenta}{\textbf{Pieter}: #1}}
+%\newcommand\coauthor[1]{\textcolor{blue}{\textbf{Coauthor}: #1}}
+%\newcommand\coauthor[1]{\textcolor{red}{\textbf{Coauthor}: #1}}
 
 % macros
 \mathchardef\mhyphen="2D
