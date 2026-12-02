@@ -16,4 +16,5 @@ format:
 	bibgetter format --local=bibliography.bib
 
 expand:
-	latexpand --biber=latex.out/note.bbl --empty-comments --verbose article.tex > expanded.tex
+	latexpand --biber=latex.out/note.bbl --empty-comments --verbose note.tex > latex.out/expanded.tex
+	sed 's|latex[.]out/||g' latex.out/expanded.tex > expanded.tex
