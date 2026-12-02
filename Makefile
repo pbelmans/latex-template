@@ -4,7 +4,14 @@ all:
 bibliography:
 	bibgetter pull --file latex.out/*.aux --local bibliography.bib
 
-.PHONY: clean
+.PHONY: biber-fix clean
+biber-fix:
+	@cache_dir="$$(biber --cache)" && \
+	case "$$cache_dir" in \
+		"$${TMPDIR%/}"/par-*/cache-*) rm -rf -- "$$cache_dir" ;; \
+		*) printf '%s\n' "Refusing to remove unexpected Biber cache: $$cache_dir" >&2; exit 1 ;; \
+	esac
+
 clean:
 	latexrun --clean-all
 
