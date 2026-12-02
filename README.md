@@ -10,8 +10,8 @@ Add badges as one sees fit:
 
 ## GitHub Actions
 
-In `Settings > Actions > Workflow permissions` you must activate `Read and write permissions`,
-so that GitHub Actions can create and deploy the pdf.
+The deploy job grants `contents: write` in `.github/workflows/pdf.yml`,
+so PDF deployment works with the repository's default read-only workflow permissions.
 
 To configure the pdf's to be built, change the `FILES` variable in `.github/workflows/pdf.yml`
 
